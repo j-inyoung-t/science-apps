@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>기압 단위 변환 (예시 앱)</title>
+<style>
+  :root{--navy:#1f3a5f;--ink:#1c2733;--sub:#5b6b7b;--line:#dfe5eb;--bg:#f6f8fa;--danger:#b23b3b;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6;}
+  main{max-width:560px;margin:0 auto;padding:28px 20px 56px;}
+  a.back{font-size:13px;color:var(--navy);text-decoration:none;}
+  a.back:hover{text-decoration:underline;}
+  h1{font-size:22px;color:var(--navy);margin:10px 0 4px;}
+  p.lead{margin:0 0 16px;font-size:14px;color:var(--sub);word-break:keep-all;}
+  .row{display:flex;gap:8px;align-items:center;}
+  input,select{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #c3ced8;border-radius:8px;background:#fff;color:var(--ink);}
+  input{flex:1;min-width:0;}
+  #err{min-height:20px;margin:6px 0 0;font-size:13px;color:var(--danger);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;background:#fff;border:1px solid var(--line);font-size:15px;}
+  th,td{padding:9px 12px;border-top:1px solid var(--line);text-align:left;}
+  thead th{border-top:none;background:#eef3f8;color:var(--navy);}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;}
+  .ref{margin-top:14px;font-size:13px;color:var(--sub);}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← 목록으로</a>
+  <h1>기압 단위 변환</h1>
+  <p class="lead">값과 단위를 넣으면 나머지 단위로 환산.</p>
+
+  <div class="row">
+    <input id="val" type="text" inputmode="decimal" value="1013.25" aria-label="기압 값" />
+    <select id="unit" aria-label="단위">
+      <option value="hPa">hPa</option>
+      <option value="atm">기압(atm)</option>
+      <option value="mmHg">mmHg</option>
+      <option value="kPa">kPa</option>
+    </select>
+  </div>
+  <p id="err" aria-live="polite"></p>
+
+  <table aria-label="환산 결과">
+    <thead><tr><th>단위</th><th>값</th></tr></thead>
+    <tbody id="out"></tbody>
+  </table>
+  <p class="ref">기준: 1기압 = 1013.25 hPa = 760 mmHg = 101.325 kPa</p>
+</main>
+<script>
+(function(){
+  "use strict";
+  // 각 단위 1이 몇 hPa 인지
+  var TO_HPA = { hPa: 1, atm: 1013.25, mmHg: 1013.25 / 760, kPa: 10 };
+  var LABEL = { hPa: 'hPa', atm: '기압(atm)', mmHg: 'mmHg', kPa: 'kPa' };
+  var DIGITS = { hPa: 2, atm: 4, mmHg: 1, kPa: 3 };
+  var val = document.getElementById('val'), unit = document.getElementById('unit'),
+      out = document.getElementById('out'), err = document.getElementById('err');
+  function update(){
+    var raw = val.value.trim().replace(',', '.');
+    var x = Number(raw);
+    out.innerHTML = '';
+    if(raw === '' || !isFinite(x)){ err.textContent = '숫자를 입력'; return; }
+    if(x < 0){ err.textContent = '0 이상의 값을 입력'; return; }
+    err.textContent = '';
+    var hpa = x * TO_HPA[unit.value];
+    Object.keys(TO_HPA).forEach(function(u){
+      var tr = document.createElement('tr');
+      var v = (hpa / TO_HPA[u]).toFixed(DIGITS[u]);
+      tr.innerHTML = '<td>' + LABEL[u] + '</td><td class="num">' + Number(v).toLocaleString('ko-KR', {maximumFractionDigits: DIGITS[u]}) + '</td>';
+      out.appendChild(tr);
+    });
+  }
+  val.addEventListener('input', update);
+  unit.addEventListener('change', update);
+  update();
+})();
+</script>
+</body>
+</html>
