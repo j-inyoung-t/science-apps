@@ -5,24 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow" />
 <title>기압 단위 변환 (예시 앱)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#1f3a5f;--ink:#1c2733;--sub:#5b6b7b;--line:#dfe5eb;--bg:#f6f8fa;--danger:#b23b3b;}
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6;}
-  main{max-width:560px;margin:0 auto;padding:28px 20px 56px;}
-  a.back{font-size:13px;color:var(--navy);text-decoration:none;}
-  a.back:hover{text-decoration:underline;}
-  h1{font-size:22px;color:var(--navy);margin:10px 0 4px;}
-  p.lead{margin:0 0 16px;font-size:14px;color:var(--sub);word-break:keep-all;}
-  .row{display:flex;gap:8px;align-items:center;}
-  input,select{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #c3ced8;border-radius:8px;background:#fff;color:var(--ink);}
+  :root{--ink:#33264A;--ink-soft:#5A4E78;--paper:#F3EFFB;--mint:#5FD6C8;--grape:#B9A6FF;--lemon-soft:#FFF6DA;--danger:#C2334D;--shadow:0 6px 0 rgba(51,38,74,.14);}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);line-height:1.55;font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;}
+  main{max-width:560px;margin:0 auto;padding:28px 18px 60px;}
+  a.back{font-size:15px;font-weight:700;color:var(--ink-soft);text-decoration:none;border-bottom:2px solid var(--ink-soft);}
+  h1{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400;font-size:clamp(28px,6vw,38px);margin:16px 0 2px;}
+  p.lead{margin-bottom:18px;font-size:16px;font-weight:700;color:var(--ink-soft);word-break:keep-all;}
+  .row{display:flex;gap:10px;align-items:stretch;}
+  input,select{font:inherit;font-size:20px;font-weight:700;padding:12px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);box-shadow:var(--shadow);}
   input{flex:1;min-width:0;}
-  #err{min-height:20px;margin:6px 0 0;font-size:13px;color:var(--danger);}
-  table{width:100%;border-collapse:collapse;margin-top:10px;background:#fff;border:1px solid var(--line);font-size:15px;}
-  th,td{padding:9px 12px;border-top:1px solid var(--line);text-align:left;}
-  thead th{border-top:none;background:#eef3f8;color:var(--navy);}
-  td.num{text-align:right;font-variant-numeric:tabular-nums;}
-  .ref{margin-top:14px;font-size:13px;color:var(--sub);}
+  input:focus-visible,select:focus-visible{outline:4px solid var(--grape);outline-offset:2px;}
+  #err{min-height:22px;margin:12px 0 0;font-size:15px;font-weight:700;color:var(--danger);}
+  table{width:100%;border-collapse:separate;border-spacing:0;margin-top:8px;background:#fff;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);font-size:18px;}
+  th,td{padding:12px 18px;text-align:left;border-top:3px dashed #E8E2F5;}
+  thead th{border-top:none;background:var(--mint);font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;}
+  thead th:last-child{text-align:right;}
+  .ref{margin-top:18px;font-size:14px;font-weight:700;color:var(--ink-soft);word-break:keep-all;}
 </style>
 </head>
 <body>
