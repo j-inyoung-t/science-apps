@@ -1,89 +1,793 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="robots" content="noindex, nofollow" />
-<title>반응 시간 측정 (예시 앱)</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>반응 속도 측정 — 자극과 반응</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet"></noscript>
 <style>
-  :root{--navy:#1f3a5f;--ink:#1c2733;--sub:#5b6b7b;--line:#dfe5eb;--bg:#f6f8fa;}
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6;}
-  main{max-width:560px;margin:0 auto;padding:28px 20px 56px;}
-  a.back{font-size:13px;color:var(--navy);text-decoration:none;}
-  a.back:hover{text-decoration:underline;}
-  h1{font-size:22px;color:var(--navy);margin:10px 0 4px;}
-  p.lead{margin:0 0 16px;font-size:14px;color:var(--sub);word-break:keep-all;}
-  #pad{width:100%;height:240px;border:none;border-radius:14px;font:700 20px "Malgun Gothic",sans-serif;color:#fff;background:var(--navy);cursor:pointer;
-       -webkit-user-select:none;user-select:none;touch-action:manipulation;}
-  #pad.wait{background:#b23b3b;}
-  #pad.go{background:#1e8e5a;}
-  table{width:100%;border-collapse:collapse;margin-top:18px;background:#fff;border:1px solid var(--line);font-size:14px;}
-  th,td{padding:8px 12px;border-top:1px solid var(--line);text-align:left;}
-  thead th{border-top:none;background:#eef3f8;color:var(--navy);}
-  td.num{text-align:right;font-variant-numeric:tabular-nums;}
-  #avg{margin-top:12px;font-size:16px;font-weight:700;}
-  button.sub{margin-top:12px;padding:8px 14px;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;font:inherit;font-size:14px;cursor:pointer;}
+  :root{
+    --bg1:#FFE8F0;
+    --bg2:#E6F4FF;
+    --bg3:#FFF6DA;
+    --ink:#33264A;         /* 진하게: 본문 대비 확보 */
+    --ink-soft:#5A4E78;    /* 보조 텍스트도 충분히 진하게 */
+    --pink:#F5619B;
+    --mint:#17B8A6;
+    --lemon:#FFC93C;
+    --grape:#8B6CF0;
+    --go:#2FC96B;
+    --nogo:#F2506B;
+    --card:#FFFFFF;
+    --shadow:0 6px 0 rgba(51,38,74,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{font-size:16px;}
+  body{
+    font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    min-height:100vh;
+    line-height:1.55;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+  }
+  .display{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;}
+  button{touch-action:manipulation;}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 18px 80px;position:relative;}
+
+  .deco{position:fixed;font-size:28px;opacity:.3;pointer-events:none;animation:floaty 6s ease-in-out infinite;z-index:0;}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg);}50%{transform:translateY(-14px) rotate(6deg);}}
+  @media (prefers-reduced-motion: reduce){.deco{animation:none;}}
+
+  /* ===== 헤더 ===== */
+  header{text-align:center;margin-bottom:14px;position:relative;z-index:1;}
+  .eyebrow{
+    display:inline-block;font-size:15px;font-weight:700;background:#fff;border:3px solid var(--grape);
+    color:var(--grape);border-radius:999px;padding:4px 18px;box-shadow:var(--shadow);
+  }
+  h1{
+    font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    font-size:clamp(32px,6vw,46px);margin-top:10px;letter-spacing:-0.01em;
+    text-shadow:3px 3px 0 #fff;font-weight:400;
+  }
+  .sub{font-size:clamp(16px,2.4vw,19px);font-weight:600;color:var(--ink-soft);margin-top:4px;}
+
+  /* ===== 안내 메시지 바 ===== */
+  .msgbar{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin:12px auto 16px;max-width:640px;
+    background:#fff;border:3px solid var(--ink);border-radius:16px;
+    padding:10px 18px;box-shadow:var(--shadow);
+    font-size:clamp(16px,2.4vw,19px);font-weight:700;
+    position:relative;z-index:1;text-align:center;
+  }
+  .msgbar .m-emoji{font-size:26px;flex:none;}
+  .msgbar.pop{animation:msgpop .35s ease;}
+  @keyframes msgpop{0%{transform:scale(.96);}55%{transform:scale(1.03);}100%{transform:scale(1);}}
+  @media (prefers-reduced-motion: reduce){.msgbar.pop{animation:none;}}
+
+  /* ===== 모드 탭 ===== */
+  .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px;position:relative;z-index:1;}
+  .mode-btn{
+    font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:var(--card);border:3px solid var(--ink);
+    border-radius:20px;padding:16px 10px;cursor:pointer;text-align:center;
+    box-shadow:var(--shadow);transition:transform .12s;color:var(--ink);
+  }
+  .mode-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(51,38,74,.14);}
+  .mode-btn .m-icon{font-size:34px;display:block;}
+  .mode-btn .m-name{font-size:clamp(18px,2.6vw,22px);margin-top:2px;display:block;}
+  .mode-btn .m-desc{font-family:inherit;font-size:15px;font-weight:700;color:var(--ink-soft);margin-top:2px;}
+  .mode-btn[data-active="true"]{background:var(--mc-bg);border-color:var(--mc);transform:scale(1.03);}
+  .mode-btn:focus-visible{outline:4px solid var(--grape);outline-offset:2px;}
+  #mode-visual{--mc:var(--lemon);--mc-bg:#FFF6DA;}
+  #mode-auditory{--mc:var(--mint);--mc-bg:#DFF9F4;}
+  #mode-choice{--mc:var(--grape);--mc-bg:#F0EAFF;}
+  #mode-tactile{--mc:var(--pink);--mc-bg:#FFE8F0;}
+
+  /* ===== 점수판 ===== */
+  .scoreboard{
+    display:flex;justify-content:center;gap:14px;margin-bottom:12px;position:relative;z-index:1;
+    font-size:clamp(16px,2.4vw,19px);font-weight:700;
+  }
+  .score-pill{
+    background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 20px;
+    box-shadow:var(--shadow);
+  }
+  .score-pill b{color:var(--pink);font-size:1.1em;}
+  .score-pill.foul b{color:var(--nogo);}
+
+  /* ===== 스테이지 ===== */
+  .stage{
+    position:relative;height:min(50vh,380px);border-radius:26px;
+    background:var(--card);border:4px solid var(--ink);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;overflow:hidden;z-index:1;
+    transition:background .08s;touch-action:manipulation;
+  }
+  .stage:focus-visible{outline:4px solid var(--grape);outline-offset:4px;}
+  .stage .big{
+    font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    font-size:clamp(30px,6.5vw,48px);text-align:center;padding:0 20px;
+  }
+  .stage .small{font-size:clamp(16px,2.6vw,20px);font-weight:700;color:var(--ink-soft);margin-top:10px;text-align:center;padding:0 26px;}
+  .stage .rt-num{font-size:clamp(58px,13vw,100px);letter-spacing:-0.02em;}
+  .stage .rt-unit{font-size:.36em;color:var(--ink-soft);}
+  .stage[data-state="waiting"]{background:#F3EFFB;}
+  .stage[data-state="waiting"] .big{animation:breathe 1.6s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+  .stage[data-state="go-visual"]{background:var(--lemon);}
+  .stage[data-state="go-auditory"],.stage[data-state="go-tactile"]{background:#F3EFFB;}
+  .stage[data-state="go-choice-go"]{background:var(--go);}
+  .stage[data-state="go-choice-nogo"]{background:var(--nogo);}
+  .stage[data-state^="go-choice"] .big,.stage[data-state^="go-choice"] .small{color:#fff;}
+  .stage[data-state="false"]{background:#FFE3E8;animation:stageShake .4s ease;}
+  @keyframes stageShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(10px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+  @media (prefers-reduced-motion: reduce){
+    .stage[data-state="false"]{animation:none;}
+    .stage[data-state="waiting"] .big{animation:none;}
+  }
+  .trial-dots{position:absolute;top:18px;left:0;right:0;display:flex;gap:12px;justify-content:center;}
+  .trial-dots .dot{
+    width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--ink);
+    transition:background .2s;
+  }
+  .trial-dots .dot.done{background:var(--mint);}
+  .trial-dots .dot.fail{background:var(--nogo);}
+
+  .stamp{
+    position:absolute;font-family:'Jua',sans-serif;font-size:clamp(22px,4.5vw,32px);color:var(--nogo);
+    border:4px solid var(--nogo);border-radius:14px;padding:6px 16px;background:#fff;
+    transform:rotate(-12deg);top:18%;right:8%;
+    animation:stampIn .3s cubic-bezier(.2,2,.4,1);
+  }
+  @keyframes stampIn{0%{transform:rotate(-12deg) scale(2.4);opacity:0;}100%{transform:rotate(-12deg) scale(1);opacity:1;}}
+
+  /* ===== 신호 경로 ===== */
+  .pathway{
+    margin:16px 0;background:var(--card);border:3px solid var(--ink);border-radius:22px;
+    padding:18px 16px 14px;box-shadow:var(--shadow);position:relative;z-index:1;
+  }
+  .pathway h2{font-family:'Jua',sans-serif;font-size:clamp(18px,2.8vw,22px);font-weight:400;}
+  .pathway .p-sub{font-size:clamp(14px,2.2vw,17px);font-weight:600;color:var(--ink-soft);margin:2px 0 12px;}
+  .path-track{position:relative;display:flex;justify-content:space-between;padding:8px 4px 2px;}
+  .path-track::before{
+    content:'';position:absolute;top:29px;left:8%;right:8%;height:4px;
+    background:repeating-linear-gradient(90deg,var(--grape) 0 10px,transparent 10px 18px);
+    border-radius:3px;opacity:.45;
+  }
+  .p-node{position:relative;z-index:1;flex:1;text-align:center;}
+  .p-node .n-icon{
+    width:48px;height:48px;border-radius:50%;background:#fff;border:3px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 6px;
+    transition:transform .2s, background .2s;
+  }
+  .p-node .n-label{font-size:clamp(13px,1.9vw,16px);font-weight:800;line-height:1.25;}
+  .p-node .n-sub{font-size:clamp(12px,1.7vw,14px);font-weight:600;color:var(--ink-soft);}
+  .p-node.lit .n-icon{background:var(--lemon);transform:scale(1.22) rotate(8deg);}
+  .pulse{
+    position:absolute;top:23px;width:16px;height:16px;border-radius:50%;
+    background:var(--grape);box-shadow:0 0 12px var(--grape);
+    left:7%;opacity:0;z-index:2;pointer-events:none;
+  }
+  .pulse.run{animation:travel 1.6s linear forwards;}
+  @keyframes travel{0%{left:7%;opacity:0;}5%{opacity:1;}95%{opacity:1;}100%{left:calc(93% - 16px);opacity:0;}}
+  /* 판단 모드: 뇌에서 멈칫하며 오래 머무는 펄스 */
+  .pulse.run-think{animation:travelThink 2.8s linear forwards;}
+  @keyframes travelThink{
+    0%{left:7%;opacity:0;transform:scale(1);}
+    5%{opacity:1;}
+    32%{left:44%;transform:scale(1);}
+    40%{transform:scale(1.6);}
+    48%{transform:scale(1);}
+    56%{transform:scale(1.6);}
+    64%{left:44%;transform:scale(1);}
+    95%{opacity:1;}
+    100%{left:calc(93% - 16px);opacity:0;transform:scale(1);}
+  }
+  @media (prefers-reduced-motion: reduce){.pulse.run,.pulse.run-think{animation:none;}}
+
+  /* ===== 기록/비교 패널 ===== */
+  .panels-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px;position:relative;z-index:1;}
+  .panel{
+    background:var(--card);border:3px solid var(--ink);border-radius:22px;
+    padding:18px;box-shadow:var(--shadow);
+  }
+  .panel h2{font-family:'Jua',sans-serif;font-size:clamp(18px,2.8vw,22px);font-weight:400;margin-bottom:12px;}
+  .trials-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .chip{
+    font-size:clamp(15px,2.2vw,17px);font-weight:700;
+    background:#EFF6FF;border:2px solid #A8CBF5;border-radius:12px;padding:6px 14px;
+  }
+  .chip.fail{background:#FFE3E8;border-color:var(--nogo);color:var(--nogo);}
+  .avg-line{margin-top:14px;font-size:clamp(16px,2.4vw,19px);font-weight:700;}
+  .avg-line b{font-family:'Jua',sans-serif;font-size:1.4em;font-weight:400;color:var(--grape);}
+  .foul-note{color:var(--nogo);font-size:.9em;}
+  .empty-note{font-size:clamp(15px,2.2vw,17px);font-weight:600;color:var(--ink-soft);}
+
+  .bars{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .bar-row{display:grid;grid-template-columns:76px 1fr 92px;align-items:center;gap:12px;font-size:clamp(15px,2.2vw,18px);font-weight:800;}
+  .bar-bg{height:28px;background:#F3EFFB;border:2px solid var(--ink);border-radius:999px;overflow:hidden;}
+  .bar-fill{height:100%;width:0;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .bar-row .b-val{text-align:right;}
+  .rank-note{font-weight:700;margin-top:10px;font-size:clamp(15px,2.2vw,17px);color:var(--ink-soft);}
+
+  .rule-box,.think{
+    margin-top:14px;border-radius:22px;padding:16px 20px;position:relative;z-index:1;
+  }
+  .rule-box{background:#FFF0F5;border:3px dashed var(--pink);}
+  .think{background:#EAFBF6;border:3px dashed var(--mint);}
+  .rule-box h2,.think h2{font-family:'Jua',sans-serif;font-size:clamp(17px,2.6vw,21px);font-weight:400;margin-bottom:8px;}
+  .rule-box li,.think li{margin-left:20px;margin-top:6px;font-size:clamp(15px,2.3vw,18px);font-weight:600;}
+
+  /* ===== 과학 원리 카드 ===== */
+  .facts{margin-top:14px;position:relative;z-index:1;}
+  .facts>h2{
+    font-family:'Jua',sans-serif;font-size:clamp(19px,3vw,24px);font-weight:400;
+    text-align:center;margin-bottom:12px;text-shadow:2px 2px 0 #fff;
+  }
+  .facts>.facts-sub{text-align:center;font-size:clamp(14px,2.2vw,16px);font-weight:600;color:var(--ink-soft);margin:-8px 0 12px;}
+  .fact-card{
+    background:var(--card);border:3px solid var(--ink);border-radius:20px;
+    box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;
+  }
+  .fact-card summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;
+    padding:16px 18px;font-family:'Jua',sans-serif;
+    font-size:clamp(16px,2.6vw,20px);user-select:none;touch-action:manipulation;
+  }
+  .fact-card summary::-webkit-details-marker{display:none;}
+  .fact-card summary .f-emoji{font-size:28px;flex:none;}
+  .fact-card summary .f-arrow{margin-left:auto;flex:none;font-size:18px;transition:transform .25s;color:var(--ink-soft);}
+  .fact-card[open] summary .f-arrow{transform:rotate(180deg);}
+  .fact-card[open] summary{border-bottom:3px dashed #E8E2F5;}
+  .fact-body{padding:14px 20px 18px;font-size:clamp(15px,2.3vw,18px);font-weight:500;animation:factIn .25s ease;}
+  @keyframes factIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion: reduce){.fact-body{animation:none;}}
+  .fact-body p{margin-bottom:8px;}
+  .fact-body .hl{background:linear-gradient(transparent 55%, #FFE79A 55%);font-weight:800;padding:0 2px;}
+  .fact-body .vs{
+    display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;
+  }
+  .fact-body .vs span{
+    background:#F3EFFB;border:2px solid var(--grape);border-radius:12px;
+    padding:6px 14px;font-weight:800;font-size:.95em;
+  }
+  .fact-body .tiny{font-size:.85em;color:var(--ink-soft);font-weight:600;}
+  .fc-v summary{background:#FFF6DA;}
+  .fc-a summary{background:#DFF9F4;}
+  .fc-b summary{background:#F0EAFF;}
+  .fc-p summary{background:#FFE8F0;}
+  .fc-e summary{background:#EFF6FF;}
+
+  .reset-btn{
+    margin-top:14px;font-family:'Jua',sans-serif;font-size:clamp(15px,2.2vw,17px);color:var(--ink);
+    background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 22px;cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .reset-btn:active{transform:translateY(3px);box-shadow:none;}
+
+  /* ===== 태블릿(패드·갤탭 세로/가로) ===== */
+  @media (min-width:700px){
+    .wrap{padding:32px 28px 90px;}
+    .stage{height:min(48vh,420px);}
+    .mode-btn{padding:20px 12px;}
+    .trial-dots .dot{width:20px;height:20px;}
+  }
+  /* ===== 노트북·태블릿 가로 ===== */
+  @media (min-width:960px){
+    .wrap{max-width:1060px;}
+    .panels-grid{grid-template-columns:1fr 1fr;align-items:start;}
+    .stage{height:440px;}
+  }
+  /* ===== 좁은 폰 화면 ===== */
+  @media (max-width:560px){
+    .modes{gap:8px;grid-template-columns:repeat(2,1fr);}
+    .mode-btn{padding:12px 6px;border-radius:16px;}
+    .mode-btn .m-desc{display:none;}
+    .p-node .n-sub{display:none;}
+    .bar-row{grid-template-columns:60px 1fr 80px;}
+  }
 </style>
 </head>
 <body>
-<main>
-  <a class="back" href="../">← 목록으로</a>
-  <h1>반응 시간 측정</h1>
-  <p class="lead">화면이 초록색으로 바뀌는 순간 누르기. 5회 측정 후 평균 표시.</p>
+<span class="deco" style="top:12%;left:4%;">🌟</span>
+<span class="deco" style="top:30%;right:5%;animation-delay:1.2s;">🫧</span>
+<span class="deco" style="top:62%;left:6%;animation-delay:2s;">💫</span>
+<span class="deco" style="top:80%;right:8%;animation-delay:.6s;">🍬</span>
 
-  <button id="pad" type="button">눌러서 시작</button>
+<div class="wrap">
 
-  <table aria-label="측정 기록">
-    <thead><tr><th>회차</th><th style="text-align:right">반응 시간</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
-  <div id="avg" aria-live="polite"></div>
-  <button class="sub" id="reset" type="button">처음부터 다시</button>
-</main>
+  <header>
+    <span class="eyebrow">Ⅴ. 자극과 반응 · 탐구 실험</span>
+    <h1>반응 속도 측정 ⚡</h1>
+    <p class="sub">자극이 감각 기관에서 뇌를 거쳐 손까지 전달되는 시간을 직접 재 보자</p>
+  </header>
+
+  <div class="msgbar" id="msgbar" aria-live="polite">
+    <span class="m-emoji" id="msg-emoji">🎯</span>
+    <span id="msg-text">자극 종류를 골라 시작해 보세요</span>
+  </div>
+
+  <div class="modes" role="tablist" aria-label="자극 종류 선택">
+    <button class="mode-btn" id="mode-visual" data-mode="visual" data-active="true" role="tab" aria-selected="true">
+      <span class="m-icon">👀</span>
+      <span class="m-name">시각</span>
+      <div class="m-desc">노랗게 변하면 탭!</div>
+    </button>
+    <button class="mode-btn" id="mode-auditory" data-mode="auditory" role="tab" aria-selected="false">
+      <span class="m-icon">👂</span>
+      <span class="m-name">청각</span>
+      <div class="m-desc">삐— 소리 나면 탭!</div>
+    </button>
+    <button class="mode-btn" id="mode-tactile" data-mode="tactile" role="tab" aria-selected="false">
+      <span class="m-icon">📳</span>
+      <span class="m-name">촉각</span>
+      <div class="m-desc">진동 울리면 탭!</div>
+    </button>
+    <button class="mode-btn" id="mode-choice" data-mode="choice" role="tab" aria-selected="false">
+      <span class="m-icon">🧠</span>
+      <span class="m-name">판단</span>
+      <div class="m-desc">초록만 탭! 빨강은 참기!</div>
+    </button>
+  </div>
+
+  <div class="scoreboard">
+    <span class="score-pill">⭐ 성공 <b id="sc-ok">0</b></span>
+    <span class="score-pill foul">🚨 반칙 <b id="sc-foul">0</b></span>
+  </div>
+
+  <div class="stage" id="stage" data-state="idle" tabindex="0" role="button" aria-label="측정 영역. 탭하거나 스페이스 키로 시작">
+    <div class="trial-dots" id="dots"></div>
+    <div class="big" id="stage-big">탭해서 시작! 🚀</div>
+    <div class="small" id="stage-small">자극이 나타나면 최대한 빨리 탭! (총 5회)</div>
+  </div>
+
+  <section class="pathway" aria-label="신호 전달 경로">
+    <h2>⚡ 신호가 이동한 길</h2>
+    <p class="p-sub">자극 → 감각 기관 → 감각 신경 → 뇌(판단) → 운동 신경 → 반응 기관(손)</p>
+    <div class="path-track" id="track">
+      <div class="pulse" id="pulse"></div>
+      <div class="p-node"><div class="n-icon" id="organ-icon">👀</div><div class="n-label">감각 기관</div><div class="n-sub" id="organ-sub">눈</div></div>
+      <div class="p-node"><div class="n-icon">🔌</div><div class="n-label">감각 신경</div><div class="n-sub">신호 전달</div></div>
+      <div class="p-node"><div class="n-icon">🧠</div><div class="n-label">뇌</div><div class="n-sub" id="brain-sub">신호 확인 · 명령</div></div>
+      <div class="p-node"><div class="n-icon">🔌</div><div class="n-label">운동 신경</div><div class="n-sub">명령 전달</div></div>
+      <div class="p-node"><div class="n-icon">✋</div><div class="n-label">반응 기관</div><div class="n-sub">손 근육</div></div>
+    </div>
+  </section>
+
+  <div class="panels-grid">
+    <section class="panel" aria-live="polite">
+      <h2>📋 이번 모드 기록</h2>
+      <div class="trials-row" id="trials-row"><span class="empty-note">아직 기록이 없어요. 위 화면을 탭해서 시작!</span></div>
+      <div class="avg-line" id="avg-line" hidden>평균: <b id="avg-val">—</b> <span id="avg-foul-note" class="foul-note"></span></div>
+      <button class="reset-btn" id="reset-mode">이 모드 다시 하기 🔄</button>
+    </section>
+
+    <section class="panel">
+      <h2>📊 자극별 평균 비교</h2>
+      <div class="bars" id="bars">
+        <span class="empty-note">두 가지 이상 모드를 끝내면 비교 결과가 나와요 🏆</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="rule-box">
+    <h2>🚨 반칙 규칙 (예측 금지!)</h2>
+    <ul>
+      <li>자극이 나오기 <b>전에</b> 탭하면 반칙! 그 시도는 사라지고 <b>벌점 +500ms</b>가 평균에 들어갑니다.</li>
+      <li>판단 모드에서 <b>빨강</b>을 탭해도 똑같이 반칙 + 벌점!</li>
+      <li>왜 벌점일까? 예측은 자극에 대한 반응이 아니니까! 진짜 신호 전달 시간을 재려면 자극을 기다려야 해요.</li>
+    </ul>
+  </section>
+
+  <section class="facts" aria-label="과학 원리 카드">
+    <h2>🃏 과학 원리 카드</h2>
+    <p class="facts-sub">궁금한 카드를 탭해서 비밀을 열어 보세요!</p>
+
+    <details class="fact-card fc-v">
+      <summary><span class="f-emoji">🚄</span>신경 신호는 KTX보다 빠를까?<span class="f-arrow">▼</span></summary>
+      <div class="fact-body">
+        <p>우리 몸의 빠른 신경은 신호를 <span class="hl">초속 약 100~120m</span>로 전달해요. 시속으로 바꾸면 약 <span class="hl">430km/h</span>!</p>
+        <div class="vs"><span>🧠 신경 430km/h</span><span>🚄 KTX 300km/h</span><span>🏎️ F1카 350km/h</span></div>
+        <p>KTX보다 빠르죠? 그런데 팔 길이는 1m도 안 되니까 신호가 달리는 시간은 <span class="hl">0.01초</span>면 충분해요. 그럼 나머지 0.1~0.2초는 어디서 걸린 걸까요? 바로 <span class="hl">감각 기관이 자극을 받아들이고, 뇌가 처리하는 시간</span>이랍니다!</p>
+        <p class="tiny">💡 상상 실험: 키 300m 거인이 발가락을 밟히면? 신호가 뇌까지 가는 데만 2~3초... 밟히고 한참 뒤에 "아야!" 하겠죠?</p>
+      </div>
+    </details>
+
+    <details class="fact-card fc-a">
+      <summary><span class="f-emoji">👂</span>왜 귀가 눈보다 빠를까?<span class="f-arrow">▼</span></summary>
+      <div class="fact-body">
+        <p>비밀은 <span class="hl">자극을 전기 신호로 바꾸는 방식</span>에 있어요.</p>
+        <p>👂 귀: 소리의 떨림이 청세포를 흔들면 <span class="hl">거의 즉시(약 0.001초)</span> 전기 신호로! 마이크처럼 바로 변환돼요.</p>
+        <p>👀 눈: 빛이 들어오면 시세포 속에서 <span class="hl">화학 반응이 여러 단계</span> 일어난 뒤에야 전기 신호가 돼요. 그래서 20~40ms 더 느려요. 필름 사진을 현상하는 것처럼 단계가 많은 거죠.</p>
+        <p>실제 연구에서도 평균적으로 <span class="hl">청각·촉각(약 0.14~0.16초)</span>이 <span class="hl">시각(약 0.18~0.2초)</span>보다 빨라요. 여러분 기록은 어땠나요?</p>
+      </div>
+    </details>
+
+    <details class="fact-card fc-b">
+      <summary><span class="f-emoji">⏱️</span>생각의 속도를 잰다고? — 돈더스의 뺄셈 마법<span class="f-arrow">▼</span></summary>
+      <div class="fact-body">
+        <p>1868년, 네덜란드 과학자 <span class="hl">돈더스</span>는 기발한 생각을 했어요. "뇌 속 생각은 눈에 안 보이지만... <span class="hl">뺄셈</span>으로 잴 수 있지 않을까?"</p>
+        <p>① 그냥 반응하는 시간(시각 모드)과 ② 구별하고 결정해서 반응하는 시간(판단 모드)을 각각 재고, <span class="hl">② − ① = 뇌가 판단한 시간!</span></p>
+        <p>여러분이 이 앱에서 한 것과 완전히 똑같아요. <span class="hl">150년 전 과학자의 실험</span>을 그대로 재현한 거예요. 참고로 '초록만 누르고 빨강은 참기'는 돈더스가 만든 실험 그대로랍니다!</p>
+      </div>
+    </details>
+
+    <details class="fact-card fc-p">
+      <summary><span class="f-emoji">🏃</span>0.1초의 비밀 — 육상 부정 출발 규정<span class="f-arrow">▼</span></summary>
+      <div class="fact-body">
+        <p>올림픽 육상 100m에서는 출발 총소리가 난 뒤 <span class="hl">0.1초 안에 출발하면 실격</span>이에요. 아무리 빨라도요!</p>
+        <p>왜냐하면 소리가 귀 → 뇌 → 다리 근육까지 전달되는 데 <span class="hl">최소 0.1초는 걸린다</span>는 게 과학적으로 밝혀져 있거든요. 그보다 빨리 출발했다면? 소리를 듣고 반응한 게 아니라 <span class="hl">미리 예측하고 움직인 것</span>이라는 뜻이죠.</p>
+        <p>이 앱의 반칙 벌점 🚨도 같은 원리예요. 예측해서 누르면 진짜 반응 시간이 아니니까요!</p>
+      </div>
+    </details>
+
+    <details class="fact-card fc-e">
+      <summary><span class="f-emoji">🔍</span>내 기록이 책에 나온 값보다 느린데... 실험 실패?<span class="f-arrow">▼</span></summary>
+      <div class="fact-body">
+        <p>아니에요! 여러분의 기록에는 <span class="hl">터치스크린이 손가락을 인식하는 시간</span>(기기마다 수십 ms)이 몰래 포함되어 있어요.</p>
+        <p>그런데 재미있는 건, 이 지연은 시각·청각·촉각·판단 <span class="hl">모든 모드에 똑같이</span> 들어간다는 거예요. 그래서 절대값은 커도 <span class="hl">모드끼리 비교하거나 뺄셈한 값은 믿을 수 있어요</span>.</p>
+        <p>진짜 과학자들도 이렇게 해요. 오차를 없앨 수 없다면, <span class="hl">모든 조건에 똑같이 들어가게 만들어서</span> 비교할 때 사라지게 하는 것 — 이것도 훌륭한 실험 설계랍니다!</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="think">
+    <h2>🤔 생각해 보기</h2>
+    <ul>
+      <li>시각·청각·촉각 중 어느 자극의 반응이 가장 빨랐나요? 왜 그럴까요?</li>
+      <li>'판단' 모드는 왜 더 오래 걸릴까요? 뇌에서 어떤 과정이 추가됐을까요?</li>
+      <li>내가 잰 반응 시간 안에는 어떤 과정들의 시간이 모두 들어 있을까요?</li>
+      <li>무릎 반사처럼 뇌를 거치지 않는 반응은 이것보다 빠를까요, 느릴까요?</li>
+    </ul>
+  </section>
+
+</div>
+
 <script>
 (function(){
-  "use strict";
-  var TOTAL = 5;
-  var pad = document.getElementById('pad'), rows = document.getElementById('rows'), avg = document.getElementById('avg');
-  var state = 'idle', timer = null, t0 = 0, results = [];
+  const TRIALS = 5;
+  const PENALTY_MS = 500;
 
-  function render(){
-    rows.innerHTML = '';
-    results.forEach(function(ms, i){
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + (i + 1) + '회</td><td class="num">' + ms + ' ms</td>';
-      rows.appendChild(tr);
-    });
-    if(results.length === TOTAL){
-      var mean = Math.round(results.reduce(function(a, b){ return a + b; }, 0) / TOTAL);
-      avg.textContent = '평균 ' + mean + ' ms (' + (mean / 1000).toFixed(3) + '초)';
-    } else { avg.textContent = ''; }
+  const stage = document.getElementById('stage');
+  const bigEl = document.getElementById('stage-big');
+  const smallEl = document.getElementById('stage-small');
+  const dotsEl = document.getElementById('dots');
+  const trialsRow = document.getElementById('trials-row');
+  const avgLine = document.getElementById('avg-line');
+  const avgVal = document.getElementById('avg-val');
+  const avgFoulNote = document.getElementById('avg-foul-note');
+  const barsEl = document.getElementById('bars');
+  const pulse = document.getElementById('pulse');
+  const track = document.getElementById('track');
+  const organIcon = document.getElementById('organ-icon');
+  const organSub = document.getElementById('organ-sub');
+  const scOk = document.getElementById('sc-ok');
+  const scFoul = document.getElementById('sc-foul');
+  const msgbar = document.getElementById('msgbar');
+  const msgEmoji = document.getElementById('msg-emoji');
+  const msgText = document.getElementById('msg-text');
+
+  const MODES = {
+    visual:  {name:'시각', color:'var(--lemon)', organ:'👀', organName:'눈'},
+    auditory:{name:'청각', color:'var(--mint)',  organ:'👂', organName:'귀'},
+    tactile: {name:'촉각', color:'var(--pink)',  organ:'🖐️', organName:'피부'},
+    choice:  {name:'판단', color:'var(--grape)', organ:'👀', organName:'눈 + 뇌 판단'}
+  };
+
+  let mode = 'visual';
+  let state = 'idle';
+  let timerId = null;
+  let goTime = 0;
+  const results = {visual:[], auditory:[], tactile:[], choice:[]};
+  let okCount = 0, foulCount = 0;
+  let audioCtx = null;
+
+  function setMsg(emoji, text){
+    msgEmoji.textContent = emoji;
+    msgText.textContent = text;
+    msgbar.classList.remove('pop');
+    void msgbar.offsetWidth;
+    msgbar.classList.add('pop');
   }
-  function setPad(cls, text){ pad.className = cls; pad.textContent = text; }
-  function arm(){
-    state = 'wait'; setPad('wait', '초록색이 되면 누르기');
-    timer = setTimeout(function(){ state = 'go'; t0 = performance.now(); setPad('go', '지금!'); }, 1200 + Math.random() * 2300);
+  const CHEERS = ['번개 손! ⚡','신호 전달 성공!','좋아, 아주 빨라요!','완벽한 반응!'];
+  const FOULS = ['예측 금지! 벌점 +500ms','자극이 나오기 전이에요! 벌점 +500ms','기다리는 것도 실험의 일부! 벌점 +500ms'];
+
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='sine'; o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.4,audioCtx.currentTime+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.35);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+0.4);
+    }catch(e){}
   }
-  function press(){
-    if(state === 'idle' || state === 'shown'){
-      if(results.length >= TOTAL) return;
-      arm();
-    } else if(state === 'wait'){
-      clearTimeout(timer); state = 'shown'; setPad('', '너무 빨랐음. 눌러서 다시');
-    } else if(state === 'go'){
-      var ms = Math.round(performance.now() - t0);
-      results.push(ms); render();
-      if(results.length >= TOTAL){ state = 'idle'; setPad('', '측정 끝'); }
-      else { state = 'shown'; setPad('', ms + ' ms · 눌러서 다음 회차'); }
+  function buzz(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='sawtooth'; o.frequency.value=140;
+      g.gain.setValueAtTime(0.0001,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.25,audioCtx.currentTime+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.45);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+0.5);
+      if(navigator.vibrate) navigator.vibrate(200);
+    }catch(e){}
+  }
+
+  function renderDots(){
+    dotsEl.innerHTML='';
+    const arr = results[mode];
+    for(let i=0;i<TRIALS;i++){
+      const d=document.createElement('div');
+      d.className='dot';
+      if(i<arr.length) d.classList.add(arr[i].foul?'fail':'done');
+      dotsEl.appendChild(d);
     }
   }
-  pad.addEventListener('pointerdown', function(e){ e.preventDefault(); press(); });
-  pad.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); press(); } });
-  document.getElementById('reset').addEventListener('click', function(){
-    clearTimeout(timer); results = []; state = 'idle'; setPad('', '눌러서 시작'); render();
+
+  function firePulse(){
+    const think = (mode==='choice');
+    pulse.classList.remove('run','run-think');
+    void pulse.offsetWidth;
+    pulse.classList.add(think?'run-think':'run');
+    const nodes = track.querySelectorAll('.p-node');
+    const onT = think? [100,450,900,1950,2350] : [100,400,700,1000,1300];
+    const dur = think? [350,450,1050,400,500]  : [500,500,500,500,500];
+    nodes.forEach((n,i)=>{
+      n.classList.remove('lit');
+      setTimeout(()=>n.classList.add('lit'), onT[i]);
+      setTimeout(()=>n.classList.remove('lit'), onT[i]+dur[i]);
+    });
+  }
+
+  function setStage(st,big,small){
+    state=st;
+    stage.dataset.state=st;
+    const old = stage.querySelector('.stamp'); if(old) old.remove();
+    bigEl.innerHTML=big;
+    smallEl.innerHTML=small||'';
+  }
+  function showStamp(text){
+    const s=document.createElement('div');
+    s.className='stamp';
+    s.textContent=text;
+    stage.appendChild(s);
+  }
+
+  function idleScreen(){
+    renderDots();
+    const m=MODES[mode];
+    let hint='';
+    if(mode==='visual') hint='화면이 <b>노란색</b>으로 변하는 순간 탭! (총 '+TRIALS+'회)';
+    if(mode==='auditory') hint='<b>삐— 소리</b>가 나는 순간 탭! 소리 켜기 필수 🔊 (총 '+TRIALS+'회)<br>자극이 나와도 화면은 변하지 않아요 (소리에만 반응!)';
+    if(mode==='tactile') hint=('vibrate' in navigator)
+      ? '<b>진동</b>이 울리는 순간 탭! 기기를 손에 쥐세요 📳 (총 '+TRIALS+'회)<br>자극이 나와도 화면은 변하지 않아요 (진동에만 반응!)'
+      : '⚠️ 이 기기는 웹 진동을 지원하지 않아요 (아이패드·아이폰 불가)<br>갤럭시탭이나 안드로이드폰으로 도전해 보세요!';
+    if(mode==='choice') hint='<b style="color:var(--go)">초록</b>이면 탭! <b style="color:var(--nogo)">빨강</b>이면 꾹 참기! (측정 '+TRIALS+'회)<br>뇌가 색을 <b>구별</b>하고 반응 여부를 <b>결정</b>하는 시간이 추가돼요';
+    setStage('idle','['+m.name+'] 탭해서 시작! 🚀',hint);
+  }
+
+  function scheduleStimulus(){
+    const waitHint = mode==='auditory' ? '귀에 집중! 눈을 감아도 좋아요 👂'
+                   : mode==='tactile' ? '진동에 집중! 기기를 꼭 쥐세요 📳'
+                   : '자극이 나오면 바로 탭!';
+    setStage('waiting','🤫 기다리세요...', waitHint);
+    const delay = 1500 + Math.random()*2500;
+    timerId = setTimeout(()=>{
+      if(mode==='choice'){
+        const isGo = Math.random()<0.6;
+        if(isGo){
+          goTime = performance.now();
+          setStage('go-choice-go','탭! 🟢','');
+          timerId = setTimeout(()=>missedGo(), 2000);
+        }else{
+          setStage('go-choice-nogo','참아요! 🔴','빨강은 반응 금지!');
+          timerId = setTimeout(()=>{
+            setMsg('🧠','잘 참았어요! 뇌의 판단 성공');
+            setStage('result','😌 잘 참았어요!','뇌가 "멈춰!" 명령에 성공. 탭해서 계속');
+          },1200);
+        }
+      }else if(mode==='auditory'){
+        goTime = performance.now();
+        beep();
+        setStage('go-auditory','🤫 기다리세요...','귀에 집중!');
+      }else if(mode==='tactile'){
+        goTime = performance.now();
+        try{ navigator.vibrate(400); }catch(e){}
+        setStage('go-tactile','🤫 기다리세요...','진동에 집중!');
+      }else{
+        goTime = performance.now();
+        setStage('go-visual','지금 탭! ⚡','');
+      }
+    }, delay);
+  }
+
+  function missedGo(){
+    setStage('result','⏱️ 앗, 놓쳤어요!','반응이 너무 늦었어요. 탭해서 다시 도전!');
+    setMsg('💪','괜찮아요, 다시 집중!');
+  }
+
+  function recordSuccess(rt){
+    results[mode].push({ms:rt, foul:false});
+    okCount++; scOk.textContent=okCount;
+    renderDots();
+    firePulse();
+    setMsg('⚡', CHEERS[Math.floor(Math.random()*CHEERS.length)]+' '+rt.toFixed(0)+'ms');
+    updatePanels();
+    if(results[mode].length>=TRIALS){
+      setStage('done',
+        '<span class="rt-num display">'+rt.toFixed(0)+'<span class="rt-unit"> ms</span></span>',
+        '🎉 측정 완료! 평균은 아래에서 확인. 탭하면 처음부터');
+    }else{
+      setStage('result',
+        '<span class="rt-num display">'+rt.toFixed(0)+'<span class="rt-unit"> ms</span></span>',
+        (rt/1000).toFixed(3)+'초 · 탭해서 다음 ('+results[mode].length+'/'+TRIALS+')');
+    }
+  }
+
+  function recordFoul(msg){
+    clearTimeout(timerId);
+    buzz();
+    results[mode].push({ms:PENALTY_MS, foul:true});
+    foulCount++; scFoul.textContent=foulCount;
+    renderDots();
+    setMsg('🚨', FOULS[Math.floor(Math.random()*FOULS.length)]);
+    setStage('false','🚨 반칙!', msg+' → 벌점 +'+PENALTY_MS+'ms 기록! 탭해서 계속');
+    showStamp('벌점 +500ms');
+    updatePanels();
+  }
+
+  function onTap(){
+    if(state==='idle'){
+      if(mode==='tactile' && !('vibrate' in navigator)){
+        setMsg('⚠️','이 기기는 진동 미지원! 갤럭시탭·안드로이드에서 해보세요');
+        return;
+      }
+      scheduleStimulus(); return;
+    }
+    if(state==='waiting'){ recordFoul('자극이 나오기 전에 탭!'); return; }
+    if(state==='go-visual' || state==='go-auditory' || state==='go-tactile'){
+      recordSuccess(performance.now()-goTime); return;
+    }
+    if(state==='go-choice-go'){
+      clearTimeout(timerId);
+      recordSuccess(performance.now()-goTime); return;
+    }
+    if(state==='go-choice-nogo'){
+      recordFoul('빨강인데 탭!'); return;
+    }
+    if(state==='false' || state==='result'){
+      if(results[mode].length>=TRIALS){
+        setStage('done','🎉 측정 완료!','평균은 아래에서 확인. 탭하면 처음부터');
+      }else{
+        scheduleStimulus();
+      }
+      return;
+    }
+    if(state==='done'){
+      results[mode]=[];
+      okDirty();
+      idleScreen();
+      updatePanels();
+      return;
+    }
+  }
+  function okDirty(){ /* placeholder for future */ }
+
+  stage.addEventListener('pointerdown',(e)=>{e.preventDefault();onTap();});
+  stage.addEventListener('keydown',(e)=>{
+    if(e.code==='Space'||e.code==='Enter'){e.preventDefault();onTap();}
   });
-  render();
+
+  function updatePanels(){
+    const arr=results[mode];
+    trialsRow.innerHTML='';
+    if(arr.length===0){
+      trialsRow.innerHTML='<span class="empty-note">아직 기록이 없어요. 위 화면을 탭해서 시작!</span>';
+      avgLine.hidden=true;
+    }else{
+      arr.forEach((r,i)=>{
+        const c=document.createElement('span');
+        c.className='chip'+(r.foul?' fail':'');
+        c.textContent=r.foul ? (i+1)+'회 🚨 +'+PENALTY_MS : (i+1)+'회 '+r.ms.toFixed(0)+'ms';
+        trialsRow.appendChild(c);
+      });
+      const avg=arr.reduce((a,b)=>a+b.ms,0)/arr.length;
+      const fouls=arr.filter(r=>r.foul).length;
+      avgVal.textContent=avg.toFixed(0)+' ms ('+(avg/1000).toFixed(3)+'초)';
+      avgFoulNote.textContent= fouls? '반칙 '+fouls+'회 벌점 포함' : '';
+      avgLine.hidden=false;
+    }
+    renderBars();
+  }
+
+  function renderBars(){
+    const entries=Object.keys(MODES)
+      .map(k=>({k,name:MODES[k].name,color:MODES[k].color,
+        avg: results[k].length>=TRIALS ? results[k].reduce((a,b)=>a+b.ms,0)/results[k].length : null,
+        fouls: results[k].filter(r=>r.foul).length}))
+      .filter(e=>e.avg!==null);
+    if(entries.length===0){
+      barsEl.innerHTML='<span class="empty-note">두 가지 이상 모드를 끝내면 비교 결과가 나와요 🏆</span>';
+      return;
+    }
+    const max=Math.max(...entries.map(e=>e.avg),350);
+    barsEl.innerHTML='';
+    entries.forEach(e=>{
+      const row=document.createElement('div');
+      row.className='bar-row';
+      row.innerHTML=
+        '<span class="b-name">'+e.name+(e.fouls?' 🚨':'')+'</span>'+
+        '<div class="bar-bg"><div class="bar-fill" style="background:'+e.color+'"></div></div>'+
+        '<span class="b-val">'+e.avg.toFixed(0)+' ms</span>';
+      barsEl.appendChild(row);
+      requestAnimationFrame(()=>{
+        row.querySelector('.bar-fill').style.width=Math.min(100,e.avg/max*100)+'%';
+      });
+    });
+    if(entries.length>=2){
+      const sorted=[...entries].sort((a,b)=>a.avg-b.avg);
+      const note=document.createElement('div');
+      note.className='rank-note';
+      note.textContent='🏆 가장 빠른 반응: '+sorted[0].name+' 자극 ('+sorted[0].avg.toFixed(0)+'ms) — 왜 제일 빠를까요?';
+      barsEl.appendChild(note);
+      const v=entries.find(e=>e.k==='visual'), c=entries.find(e=>e.k==='choice');
+      if(v && c && c.avg>v.avg){
+        const n2=document.createElement('div');
+        n2.className='rank-note';
+        n2.textContent='🧠 뇌가 판단(구별+결정)한 시간 ≈ 판단 평균 − 시각 평균 = '+(c.avg-v.avg).toFixed(0)+'ms';
+        barsEl.appendChild(n2);
+      }
+    }
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      clearTimeout(timerId);
+      mode=btn.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(b=>{
+        const on=b===btn;
+        b.dataset.active=on;
+        b.setAttribute('aria-selected',on);
+      });
+      const m=MODES[mode];
+      organIcon.textContent=m.organ;
+      organSub.textContent=m.organName;
+      document.getElementById('brain-sub').textContent = (mode==='choice') ? '구별 + 결정 ⏳' : '신호 확인 · 명령';
+      const talk={visual:'노란색으로 변하면 바로 탭! 👀',auditory:'소리에 집중! 👂',tactile:'진동이 느껴지면 바로 탭! 📳',choice:'초록만 탭! 빨강은 함정 🧠'};
+      if(mode==='tactile' && !('vibrate' in navigator)) talk.tactile='⚠️ 이 기기는 진동 미지원 (갤럭시탭·안드로이드 전용)';
+      setMsg('🎯',talk[mode]);
+      if(results[mode].length>=TRIALS){
+        setStage('done','🎉 이미 완료한 모드!','기록은 아래에서 확인. 탭하면 처음부터');
+      }else{
+        results[mode]=[];
+        idleScreen();
+      }
+      updatePanels();
+    });
+  });
+
+  document.getElementById('reset-mode').addEventListener('click',()=>{
+    clearTimeout(timerId);
+    results[mode]=[];
+    idleScreen();
+    updatePanels();
+    setMsg('🔄','기록을 지웠어요. 새로 도전!');
+  });
+
+  idleScreen();
 })();
 </script>
 </body>
